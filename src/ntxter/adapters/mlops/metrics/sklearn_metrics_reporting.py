@@ -8,6 +8,11 @@ import pandas as pd
 from ntxter.core import utils
 from ntxter.core.mlops.metrics import BaseReportMetrics, Reporting
 
+_NUM = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)"
+_METRIC_INTERVAL_PATTERN = (
+    rf"^\s*(?P<value>{_NUM})\s*"
+    rf"\(\s*(?P<lower>{_NUM})\s*--\s*(?P<upper>{_NUM})\s*\)\s*$"
+)
 
 
 class SklearnMetricsReporting(BaseReportMetrics[float]):
@@ -91,4 +96,10 @@ class SklearnMetricsReporting(BaseReportMetrics[float]):
         q3 = series.quantile(0.75)
         
         return f"{median:.{dec}f} ({q1:.{dec}f}--{q3:.{dec}f})"
+
+    @staticmethod
+    def extract_metric_interval(values: pd.Series) -> pd.DataFrame:
+        """Parse 'value (lower--upper)' strings (output of `_median_iqr`)
+        into a float DataFrame with columns value, lower, upper."""
+        return values.str.extract(_METRIC_INTERVAL_PATTERN, expand=True).astype(float)
 
